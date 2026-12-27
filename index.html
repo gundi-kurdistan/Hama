@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="خەرجی">
+<title>تێنووسی خەرجی</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Tahoma,sans-serif;background:#f4f1ea;color:#222;
+padding:calc(16px + env(safe-area-inset-top)) 16px 40px}
+h1{font-size:22px;margin:0 0 12px}
+.sum{display:flex;gap:10px;margin-bottom:12px}
+.sum div{flex:1;background:#1f7a55;color:#fff;border-radius:14px;padding:12px}
+.sum b{display:block;font-size:20px;margin-top:4px}
+input,button{font:inherit;font-size:17px;border-radius:12px;border:1px solid #ccc;padding:12px}
+input{width:100%;margin-bottom:8px;background:#fff}
+#add{width:100%;background:#1f7a55;color:#fff;border:0;font-weight:700}
+li{list-style:none;background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px;
+display:flex;justify-content:space-between;align-items:center;gap:8px}
+ul{padding:0}
+small{display:block;color:#777}
+li button{border:0;background:#fbe3e3;color:#a22;padding:8px 12px}
+</style>
+</head>
+<body>
+<h1>📒 تێنووسی خەرجی</h1>
+<div class="sum">
+  <div>ئەمڕۆ<b id="day">0</b></div>
+  <div>ئەم مانگە<b id="month">0</b></div>
+</div>
+<input id="amt" inputmode="numeric" placeholder="بڕی پارە (دینار)">
+<input id="why" placeholder="بۆ چی؟">
+<button id="add">زیادکردن</button>
+<ul id="list"></ul>
+<script>
+const $=id=>document.getElementById(id);
+let items=[];
+try{items=JSON.parse(localStorage.getItem('xarji'))||[]}catch(e){}
+
+const num=s=>Number(s
+  .replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632)
+  .replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776)
+  .replace(/[,٬\s]/g,''));
+const fmt=n=>n.toLocaleString('en-US')+' د.ع';
+
+function save(){
+  try{localStorage.setItem('xarji',JSON.stringify(items))}
+  catch(e){alert('پاشەکەوت نەکرا')}
+}
+
+function draw(){
+  const now=new Date();
+  let day=0,month=0;
+  $('list').textContent='';
+  items.forEach((it,i)=>{
+    const d=new Date(it.t);
+    if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()){
+      month+=it.a;
+      if(d.getDate()===now.getDate())day+=it.a;
+    }
+    const li=document.createElement('li'),box=document.createElement('div'),
+      top=document.createElement('b'),info=document.createElement('small'),
+      del=document.createElement('button');
+    top.textContent=fmt(it.a);
+    info.textContent=it.w+' · '+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
+    del.textContent='سڕینەوە';
+    del.onclick=()=>{if(confirm('بیسڕمەوە؟')){items.splice(i,1);save();draw()}};
+    box.append(top,info);
+    li.append(box,del);
+    $('list').append(li);
+  });
+  $('day').textContent=fmt(day);
+  $('month').textContent=fmt(month);
+}
+
+$('add').onclick=()=>{
+  const a=num($('amt').value);
+  if(!(a>0)){alert('بڕی پارە بە دروستی بنووسە');return}
+  items.unshift({a,w:$('why').value.trim()||'خەرجی',t:Date.now()});
+  save();draw();
+  $('amt').value=$('why').value='';
+};
+
+draw();
+document.addEventListener('visibilitychange',draw);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('xarji-sw.js');
+</script>
+</body>
+</html>
